@@ -1,1 +1,5 @@
-frontend/** linguist-documentation
+index.html linguist-documentation
+404.html linguist-documentation
+script.js linguist-documentation
+style.css linguist-documentation
+api/** linguist-documentation
