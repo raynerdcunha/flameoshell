@@ -221,6 +221,40 @@ FlameOShell uses several Unix/Linux system calls and concepts, including:
 
 ---
 
+## 🗂️ Project Structure
+
+The C shell and its `Makefile` sit at the root. The web version sits next to them, with every image in `images/`.
+
+```text
+flameoshell/
+├── flameoshell.c            # The C source for the shell
+├── Makefile                 # Build rules: make and make clean
+├── index.html               # Web version: the interactive terminal page
+├── 404.html                 # Web version: not-found page
+├── script.js                # Web version: the terminal simulation
+├── style.css                # Web version: styling
+├── api/
+│   └── fonts.js             # Serverless function that proxies the Google Fonts stylesheet
+├── images/
+│   ├── demo.gif             # Terminal demo shown in this README
+│   ├── og-image.png         # Social preview image
+│   ├── icon-192.png         # App icon, 192x192
+│   └── icon-512.png         # App icon, 512x512
+├── favicon.ico              # Browser tab icon
+├── apple-touch-icon.png     # Home-screen icon
+├── site.webmanifest         # Web app manifest
+├── robots.txt, sitemap.xml  # Crawler rules and sitemap
+├── llms.txt, humans.txt     # Plain-text summaries of the site and its author
+├── .well-known/
+│   └── security.txt         # How to report a security problem
+├── vercel.json              # Vercel deployment configuration and security headers
+├── .gitattributes           # Keeps the web files out of the language statistics
+├── .gitignore               # Files Git should not track
+└── LICENSE                  # Apache License 2.0
+```
+
+---
+
 ## 🌐 Web Version
 
 Try the interactive browser-based demo of FlameOShell:
