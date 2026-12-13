@@ -1,0 +1,18 @@
+{
+"name": "FlameOShell",
+"short_name": "FlameOShell",
+"description": "A lightweight Unix-like shell built in C.",
+"start_url": "/",
+"scope": "/",
+"display": "browser",
+"background_color": "#090807",
+"theme_color": "#090807",
+"icons": [
+{
+"src": "/favicon.svg",
+"type": "image/svg+xml",
+"sizes": "any",
+"purpose": "any"
+}
+]
+}

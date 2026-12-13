@@ -1,0 +1,10 @@
+/* PROJECT */
+Name: FlameOShell
+Maintained by: GitHub user raynerdcunha
+Source: https://github.com/raynerdcunha/flameoshell
+License: Apache-2.0
+
+/* SITE */
+Last update: 2026/12/13
+Language: English
+Standards: HTML5, CSS3, JavaScript
