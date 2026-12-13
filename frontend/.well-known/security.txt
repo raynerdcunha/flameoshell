@@ -1,4 +1,0 @@
-Contact: https://github.com/raynerdcunha/flameoshell/issues
-Expires: 2027-12-13T00:00:00.000Z
-Preferred-Languages: en
-Canonical: https://flameoshell.vercel.app/.well-known/security.txt
