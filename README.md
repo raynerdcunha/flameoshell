@@ -10,7 +10,7 @@ It supports process management, pipes, redirection, background jobs, job control
 
 ## 🎬 Demo
 
-![FlameOShell demo](images/demo.gif)
+![FlameOShell demo](frontend/images/demo.gif)
 
 A quick look at FlameOShell handling command execution, pipes, redirection, and job control (`Ctrl+Z`, `bg`, `fg`) in a real terminal.
 
