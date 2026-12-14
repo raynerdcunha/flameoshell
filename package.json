@@ -1,0 +1,20 @@
+{
+  "name": "flameoshell",
+  "version": "1.0.0",
+  "description": "A lightweight Unix-like shell built in C",
+  "keywords": [
+    "shell",
+    "unix",
+    "c",
+    "flameoshell"
+  ],
+  "author": "raynerdcunha",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raynerdcunha/flameoshell.git"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.0"
+  }
+}
