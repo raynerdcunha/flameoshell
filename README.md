@@ -1,311 +1,156 @@
-# 🔥 FlameOShell
+# FlameOShell
 
-> A lightweight Unix-like shell built in C.
+FlameOShell is a Unix-like command-line shell written in C. It runs external programs with `fork()` and `execve()`, connects two commands with a pipe, redirects input and output to files, and manages background and stopped jobs. The repository also contains the project's website: a static landing page with a browser-side demo terminal that simulates the shell. The demo does not run the C code.
 
-FlameOShell is a custom command-line shell that brings core Unix shell functionality into a small, focused C project.
+Live site: https://flameoshell.vercel.app/
 
-It supports process management, pipes, redirection, background jobs, job control, and signal handling.
-
----
-
-## 🎬 Demo
+## Native shell
 
 ![FlameOShell demo](images/demo.gif)
 
-A quick look at FlameOShell handling command execution, pipes, redirection, and job control (`Ctrl+Z`, `bg`, `fg`) in a real terminal.
+### Requirements
 
----
+- A POSIX system with `gcc` and `make` (built and tested on Linux). The shell uses `fork`, `execve`, `waitpid`, `setpgid`, and `tcsetpgrp`, so it does not build on native Windows. Use WSL there.
 
-## 🖥️ What is FlameOShell?
-
-FlameOShell lets you interact with your system through a custom shell instead of using a standard shell like `bash`.
-
-You can:
-
-- Run programs and commands
-- Run processes in the background
-- Move jobs between foreground and background
-- Use pipes between commands
-- Redirect input and output
-- Manage multiple processes
-- Handle signals such as `Ctrl+C` and `Ctrl+Z`
-
----
-
-## ⚡ Features
-
-### 💻 Command Execution
-
-Run normal Linux/Unix commands directly from FlameOShell.
-
-```bash
-ls
-pwd
-cat file.txt
-echo Hello
-```
-
-### 🧩 Built-in Commands
-
-| Command | Description |
-|---|---|
-| `pwd` | Display the current working directory |
-| `cd` | Change the current directory |
-| `jobs` | Display active background jobs |
-| `bg` | Resume a stopped job in the background |
-| `fg` | Bring a background job to the foreground |
-| `exit` | Close FlameOShell |
-
-### 🚀 Background Processes
-
-Run programs without blocking the shell:
-
-```bash
-sleep 10 &
-```
-
-### 🎮 Job Control
-
-Manage processes between the foreground and background:
-
-```bash
-jobs
-bg
-fg
-```
-
-### 📥 Input Redirection
-
-Read input from a file:
-
-```bash
-cat < input.txt
-```
-
-### 📤 Output Redirection
-
-Write command output to a file:
-
-```bash
-ls > output.txt
-```
-
-### 🔗 Pipes
-
-Connect multiple commands together:
-
-```bash
-ls | grep ".c"
-```
-
-or:
-
-```bash
-cat file.txt | grep hello
-```
-
-### ⚙️ Signal Handling
-
-FlameOShell handles common terminal signals such as:
-
-- `Ctrl+C` — interrupt a running process
-- `Ctrl+Z` — stop a running process
-
----
-
-## 🧪 Try It Out
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/raynerdcunha/flameoshell.git
-cd flameoshell
-```
-
-### 2. Build FlameOShell
+### Build
 
 ```bash
 make
 ```
 
-### 3. Start the shell
+This runs `gcc -Wall -Wextra -g -std=gnu11 flameoshell.c -o flameoshell`.
+
+### Run
 
 ```bash
 ./flameoshell
 ```
 
-You should now be inside FlameOShell.
-
-Try:
+Or build and run in one step:
 
 ```bash
-pwd
-ls
-echo Hello
-ls | grep ".c"
+make run
 ```
 
----
+### Features
 
-## 🚪 Closing FlameOShell
+- External commands are looked up in `$PATH` when the name has no `/`. Names containing `/` are run as given.
+- Input redirection with `<` and output redirection with `>` (the file is truncated). Both work on a single command.
+- A two-stage pipeline, `cmd1 | cmd2`. Only one pipe is supported per line.
+- Background jobs with a trailing `&`, for example `sleep 10 &`. The shell prints the PID and continues.
+- Job control: `Ctrl+Z` stops the foreground job and adds it to the job table. `jobs` lists the table, `bg N` resumes job N in the background, and `fg N` brings it to the foreground.
+- Finished background jobs are reported as `Done` at the next prompt.
+- Double quotes group arguments that contain spaces, for example `cd "my dir"`. Single quotes are not supported.
 
-When you're finished, run:
+### Built-in commands
 
-```bash
-exit
-```
+| Command | Description |
+|---|---|
+| `pwd` | Print the current working directory |
+| `cd <dir>` | Change directory. With no argument it prints an error; it does not go to `$HOME` |
+| `jobs` | List background and stopped jobs |
+| `bg <n>` | Resume stopped job `n` in the background |
+| `fg <n>` | Bring job `n` to the foreground |
+| `exit` | Terminate remaining jobs and exit the shell |
 
-You can also use:
+Job numbers start at 1, as shown by `jobs`.
 
-```text
-Ctrl+C
-```
+### Limits
 
-depending on what is currently running.
+- Input lines are limited to 100 characters.
+- The job table holds 64 entries.
+- Pipelines take exactly two commands, and redirection (`<`, `>`) is not applied to pipelines. In `cat < file | wc -l` the `<` and file name are passed to `cat` as literal arguments.
+- Background jobs cannot be pipelines.
+- `>>` (append) and stream redirections such as `2>` are not supported.
+- Globbing and variable expansion are not supported.
 
----
+### Quitting
 
-## 🧹 Clean the Build
+Type `exit`, or press `Ctrl+D` at an empty prompt. `Ctrl+C` at the prompt does nothing, because the shell ignores `SIGINT` itself. It is passed to the running foreground job.
 
-To remove the compiled executable:
+### Clean
 
 ```bash
 make clean
 ```
 
-Then rebuild whenever you want:
+Removes the `flameoshell` binary and object files.
+
+## Make targets
+
+Run `make help` to print this list.
+
+| Target | What it does |
+|---|---|
+| `make` or `make all` | Builds the `flameoshell` binary from `flameoshell.c` (the default target) |
+| `make run` | Builds the shell if needed, then runs `./flameoshell` |
+| `make serve` | Serves the website folder with `python3 -m http.server 8000` on `http://127.0.0.1:8000`. Set `PORT` to change the port, for example `make serve PORT=9000` |
+| `make test` | Runs `tests/site.test.js` with the Node.js built-in test runner (`node --test`) |
+| `make lint` | Runs `node --check` on `script.js` and `api/fonts.js`, and `gcc -fsyntax-only` on `flameoshell.c` |
+| `make clean` | Removes the `flameoshell` binary and any `*.o` files |
+| `make help` | Prints the list of targets |
+
+### Running the tests
 
 ```bash
-make
+make test
 ```
 
----
+The tests cover the website, not the C shell. They need Node.js, and no packages need to be installed.
 
-## 🧩 How It Works
+## Web demo
 
-At a high level, FlameOShell follows the basic shell workflow:
+The website is static HTML, CSS, and JavaScript. Open `index.html` in a browser, or serve the folder with any static file server. The demo runs entirely in the browser against a virtual filesystem under `/home/flame`. Type `help` in the demo to list its commands.
 
-```text
-User Input
-    ↓
-Parse Command
-    ↓
-Check Built-in Commands
-    ↓
-Create Processes
-    ↓
-Set Up Pipes / Redirection
-    ↓
-Execute Program
-    ↓
-Manage Foreground / Background Job
-    ↓
-Return to Shell
-```
+Demo built-ins: `pwd`, `cd`, `jobs`, `bg`, `fg`, `exit`. Demo external commands: `ls`, `cat`, `echo`, `grep`, `wc`, `head`, `tail`, `sleep`, `whoami`, `true`, `false`. Web-only commands: `help`, `about`, `history`, `clear`.
 
----
+The Google Fonts stylesheet and the Vercel analytics scripts load only on Vercel, through `/api/fonts` and `/_vercel/`. A local preview works without them, but it uses fallback fonts and no analytics.
 
-## 🛠️ Under the Hood
-
-FlameOShell uses several Unix/Linux system calls and concepts, including:
-
-- `fork()` — create processes
-- `execve()` — execute programs
-- `waitpid()` — wait for processes
-- `pipe()` — create communication channels
-- `open()` — access files
-- `dup()` / `dup2()` — redirect file descriptors
-- `kill()` — send signals to processes
-- `sigaction()` — handle signals
-- `setpgid()` — manage process groups
-
----
-
-## 🗂️ Project Structure
-
-The C shell and its `Makefile` sit at the root. The web version sits next to them, with every image in `images/`.
+## Project structure
 
 ```text
 flameoshell/
-├── flameoshell.c            # The C source for the shell
-├── Makefile                 # Build rules: make and make clean
-├── index.html               # Web version: the interactive terminal page
-├── 404.html                 # Web version: not-found page
-├── script.js                # Web version: the terminal simulation
-├── style.css                # Web version: styling
+├── flameoshell.c            Native shell source (single file)
+├── Makefile                 Build, run, serve, test, lint, and clean targets
+├── index.html               Landing page and demo terminal
+├── 404.html                 Not-found page
+├── script.js                Browser demo: virtual filesystem and command simulation
+├── style.css                Site styles
 ├── api/
-│   └── fonts.js             # Serverless function that proxies the Google Fonts stylesheet
+│   └── fonts.js             Serverless function that proxies Google Fonts through this site
 ├── images/
-│   ├── demo.gif             # Terminal demo shown in this README
-│   ├── og-image.png         # Social preview image
-│   ├── icon-192.png         # App icon, 192x192
-│   └── icon-512.png         # App icon, 512x512
-├── favicon.ico              # Browser tab icon
-├── apple-touch-icon.png     # Home-screen icon
-├── site.webmanifest         # Web app manifest
-├── robots.txt, sitemap.xml  # Crawler rules and sitemap
-├── llms.txt, humans.txt     # Plain-text summaries of the site and its author
+│   ├── demo.gif             Terminal recording shown at the top of this README
+│   ├── og-image.png         Social preview image
+│   ├── icon-192.png         App icon, 192x192
+│   └── icon-512.png         App icon, 512x512
+├── favicon.ico              Browser tab icon
+├── apple-touch-icon.png     Home-screen icon
+├── site.webmanifest         Web app manifest
+├── robots.txt               Crawler rules and sitemap location
+├── sitemap.xml              Sitemap with the home page
+├── llms.txt                 Plain-text project summary for LLM tools
+├── humans.txt               Project and site credits
 ├── .well-known/
-│   └── security.txt         # How to report a security problem
-├── vercel.json              # Vercel deployment configuration and security headers
-├── .gitattributes           # Keeps the web files out of the language statistics
-├── .gitignore               # Files Git should not track
-└── LICENSE                  # Apache License 2.0
+│   └── security.txt         Security contact
+├── vercel.json              Vercel security headers
+├── package.json             npm metadata and Vercel analytics dependencies
+├── package-lock.json        Locked npm dependency versions
+├── .gitattributes           Marks web files as documentation for language statistics
+├── .gitignore               Ignores build output and node_modules
+├── LICENSE                  Apache License 2.0
+└── README.md
 ```
 
----
+## Deploy the website
 
-## 🌐 Web Version
+The site is deployed on Vercel.
 
-Try the interactive browser-based demo of FlameOShell:
+1. Import the repository in Vercel.
+2. Use no build command. The site is served from the repository root.
+3. Deploy. Vercel serves the static files, runs `api/fonts.js` as a serverless function, and applies the headers in `vercel.json`.
 
-👉 **[Launch FlameOShell](https://flameoshell.vercel.app/)**
+The Content Security Policy in `vercel.json` restricts scripts, styles, fonts, and connections to the site's own origin (inline scripts and `data:` images are also allowed), so any external resource must be added to that policy first.
 
-The web version provides a browser-side simulation of FlameOShell with:
+## License
 
-- 🖥️ Interactive terminal
-- 📁 Virtual filesystem
-- 🔗 Pipes
-- 📥 Input redirection
-- 📤 Output redirection
-- 🚀 Background jobs
-- 🎮 Job control
-
-> The web demo simulates the native shell experience in the browser. The native implementation remains the actual C shell.
-
----
-
-## 🍴 Fork & Run
-
-Want your own copy?
-
-```bash
-git clone https://github.com/raynerdcunha/flameoshell.git
-cd flameoshell
-make
-./flameoshell
-```
-
-Or fork the repository and build your own version of FlameOShell.
-
----
-
-## 🤝 Contributions
-
-Ideas, improvements, and experiments are welcome.
-
-Feel free to fork the project, make changes, and open a pull request.
-
----
-
-## 📄 License
-
-This project is licensed under the **Apache License 2.0**.
-
-See the [`LICENSE`](LICENSE) file for details.
-
----
-
-<p align="center">
-  🔥 <strong>FlameOShell</strong> — small shell, big Unix energy.
-</p>
+FlameOShell is licensed under the Apache License 2.0. See [`LICENSE`](LICENSE).

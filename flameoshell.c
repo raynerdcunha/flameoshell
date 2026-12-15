@@ -12,6 +12,8 @@
 #define LINE_LENGTH 100
 #define ARGV_LEN (LINE_LENGTH/2 + 2)
 #define JOB_LENGTH 64
+#define EXIT_GRACE_POLLS 50
+#define EXIT_POLL_USEC 10000
 
 extern char **environ;
 
@@ -55,6 +57,8 @@ static void reset_child_signals(void) {
   sa.sa_flags = 0;
   sigaction(SIGINT, &sa, NULL);
   sigaction(SIGTSTP, &sa, NULL);
+  sigaction(SIGTTOU, &sa, NULL);
+  sigaction(SIGTTIN, &sa, NULL);
 }
 
 /**
@@ -152,48 +156,27 @@ char* resolve_path(char* cmd) {
   return NULL;
 }
 
-//checker function: reaps any background job that has finished, prints
-//a "Done" notice for each one, and compacts the table so live entries
-//stay packed from index 0 onward. Called once per prompt loop (and from
-//jobs()) so every command sees an up-to-date table.
 void checker() {
-  int closed_idx[JOB_LENGTH];
-  int closed_n = 0;
   for (int i=0; i<JOB_LENGTH; i++) {
     if (job[i].pid != 0) {
       int status;
       pid_t result = waitpid(job[i].pid, &status, WNOHANG);
-      if (result == 0) {
-        closed_idx[closed_n] = i;
-        closed_n++;
-      } else if (result == job[i].pid) {
-        printf("[%d] Done    %s", job[i].pid, job[i].cmdline);
+      if (result == job[i].pid) {
+        printf("[%d] Done    %s\n", i+1, job[i].cmdline);
         job[i].pid = 0;
+        job[i].status = '\0';
+        strcpy(job[i].cmdline, " ");
       }
     }
-  }
-  for (int i=0;i<closed_n;i++) {
-    if (i != closed_idx[i]) {
-      job[i].pid = job[closed_idx[i]].pid;
-      job[i].status = job[closed_idx[i]].status;
-      strcpy(job[i].cmdline,job[closed_idx[i]].cmdline);
-    }
-  }
-  for (int i=closed_n;i<JOB_LENGTH;i++) {
-    job[i].pid = 0;
-    job[i].status = '\0';
-    strcpy(job[i].cmdline, " ");
   }
 }
 
 //jobs function
 void jobs() {
   checker();
-  int count = 1;
   for (int i=0; i<JOB_LENGTH; i++) {
     if (job[i].pid != 0) {
-      printf("[%d] %d %c %s",count,job[i].pid,job[i].status,job[i].cmdline);
-      count++;
+      printf("[%d] %d %c %s\n",i+1,job[i].pid,job[i].status,job[i].cmdline);
     }
   }
 }
@@ -400,12 +383,43 @@ char* find_unquoted_pipe(char* str) {
   return NULL;
 }
 
+void strip_background_suffix(char* s) {
+  size_t len = strlen(s);
+  while (len > 0 && (s[len-1] == '\n' || s[len-1] == ' ' || s[len-1] == '\t')) {
+    len--;
+  }
+  if (len > 0 && s[len-1] == '&') {
+    len--;
+    while (len > 0 && (s[len-1] == ' ' || s[len-1] == '\t')) {
+      len--;
+    }
+  }
+  s[len] = '\0';
+}
+
+int has_unquoted_redirect(char* str) {
+  int inquotes = 0;
+  for (int i = 0; str[i] != '\0'; i++) {
+    if (str[i] == '"') {
+      inquotes = !inquotes;
+    } else if ((str[i] == '<' || str[i] == '>') && !inquotes) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 //tasks function: top-level dispatcher, decides pipe vs single command
 void tasks(char* input) {
   char original[LINE_LENGTH+2];
   strcpy(original, input);
+  strip_background_suffix(original);
   char* pipepos = find_unquoted_pipe(input);
   if (pipepos != NULL) {
+    if (has_unquoted_redirect(input)) {
+      printf("flameoshell: redirection (< or >) is not supported in a pipeline\n");
+      return;
+    }
     *pipepos = '\0';
     run_pipeline(input, pipepos + 1, original);
     return;
@@ -423,15 +437,6 @@ void bg(int index) {
     job[index].status = 'R';
     printf("Process %d is sent to background\n",job[index].pid);
     kill(-job[index].pid, SIGCONT);
-    int last = index;
-    while (last + 1 < JOB_LENGTH && job[last+1].pid != 0) {
-      last++;
-    }
-    job_list temp = job[index];
-    for (int i = index; i < last; i++) {
-      job[i] = job[i+1];
-    }
-    job[last] = temp;
   }
 }
 
@@ -454,16 +459,9 @@ void fg(int index) {
     printf("\n");
     job[index].status = 'T';
   } else {
-    int last = index;
-    while (last + 1 < JOB_LENGTH && job[last+1].pid != 0) {
-      last++;
-    }
-    for (int i = index; i < last; i++) {
-      job[i] = job[i+1];
-    }
-    job[last].pid = 0;
-    job[last].status = '\0';
-    strcpy(job[last].cmdline, " ");
+    job[index].pid = 0;
+    job[index].status = '\0';
+    strcpy(job[index].cmdline, " ");
   }
 }
 
@@ -473,10 +471,32 @@ void exit_prg() {
     if (job[i].pid != 0) {
       kill(-job[i].pid, SIGCONT);
       kill(-job[i].pid, SIGTERM);
-      waitpid_retry(job[i].pid, NULL, 0);
+      int reaped = 0;
+      for (int tries = 0; tries < EXIT_GRACE_POLLS && !reaped; tries++) {
+        if (waitpid(job[i].pid, NULL, WNOHANG) == job[i].pid) {
+          reaped = 1;
+        } else {
+          usleep(EXIT_POLL_USEC);
+        }
+      }
+      if (!reaped) {
+        kill(-job[i].pid, SIGKILL);
+        waitpid_retry(job[i].pid, NULL, 0);
+      }
     }
   }
   exit(0);
+}
+
+static void discard_rest_of_line(void) {
+  int c;
+  do {
+    c = getchar();
+    if (c == EOF && ferror(stdin) && errno == EINTR) {
+      clearerr(stdin);
+      c = '\0';
+    }
+  } while (c != '\n' && c != EOF);
 }
 
 int main(int argc, char **argv) {
@@ -513,12 +533,17 @@ int main(int argc, char **argv) {
     //up) instead of looping back through the outer while, which would
     //reprint the prompt a second time
     while (fgets(input_line, sizeof(input_line), stdin) == NULL) {
-      if (errno != EINTR) {
+      if (feof(stdin) || errno != EINTR) {
         printf("\n");
         exit_prg();
       }
       checker();   //report whatever just happened right away
       clearerr(stdin);
+    }
+    if (strchr(input_line, '\n') == NULL && !feof(stdin)) {
+      printf("flameoshell: input too long (max %d characters)\n", LINE_LENGTH);
+      discard_rest_of_line();
+      continue;
     }
     char* myargs[ARGV_LEN] = {0};
     strcpy(input_line2,input_line);
