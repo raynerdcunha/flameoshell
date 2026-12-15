@@ -162,7 +162,7 @@ void checker() {
       int status;
       pid_t result = waitpid(job[i].pid, &status, WNOHANG);
       if (result == job[i].pid) {
-        printf("[%d] Done    %s", i+1, job[i].cmdline);
+        printf("[%d] Done    %s\n", i+1, job[i].cmdline);
         job[i].pid = 0;
         job[i].status = '\0';
         strcpy(job[i].cmdline, " ");
@@ -176,7 +176,7 @@ void jobs() {
   checker();
   for (int i=0; i<JOB_LENGTH; i++) {
     if (job[i].pid != 0) {
-      printf("[%d] %d %c %s",i+1,job[i].pid,job[i].status,job[i].cmdline);
+      printf("[%d] %d %c %s\n",i+1,job[i].pid,job[i].status,job[i].cmdline);
     }
   }
 }
@@ -383,10 +383,27 @@ char* find_unquoted_pipe(char* str) {
   return NULL;
 }
 
+//drop the trailing newline and any trailing "&" (plus the blanks around
+//it) so the job list shows the command the user actually typed
+void strip_background_suffix(char* s) {
+  size_t len = strlen(s);
+  while (len > 0 && (s[len-1] == '\n' || s[len-1] == ' ' || s[len-1] == '\t')) {
+    len--;
+  }
+  if (len > 0 && s[len-1] == '&') {
+    len--;
+    while (len > 0 && (s[len-1] == ' ' || s[len-1] == '\t')) {
+      len--;
+    }
+  }
+  s[len] = '\0';
+}
+
 //tasks function: top-level dispatcher, decides pipe vs single command
 void tasks(char* input) {
   char original[LINE_LENGTH+2];
   strcpy(original, input);
+  strip_background_suffix(original);
   char* pipepos = find_unquoted_pipe(input);
   if (pipepos != NULL) {
     *pipepos = '\0';
