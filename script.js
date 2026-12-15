@@ -888,8 +888,6 @@ externalCommands.sleep = function(args, stdin, process) {
      * A zero-second sleep should complete immediately.
      */
     if (process.remainingMs === 0) {
-        process.status = "D";
-
         return Promise.resolve({
             code: 0,
             output: ""
