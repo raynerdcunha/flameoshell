@@ -12,6 +12,8 @@
 #define LINE_LENGTH 100
 #define ARGV_LEN (LINE_LENGTH/2 + 2)
 #define JOB_LENGTH 64
+#define EXIT_GRACE_POLLS 50
+#define EXIT_POLL_USEC 10000
 
 extern char **environ;
 
@@ -457,7 +459,18 @@ void exit_prg() {
     if (job[i].pid != 0) {
       kill(-job[i].pid, SIGCONT);
       kill(-job[i].pid, SIGTERM);
-      waitpid_retry(job[i].pid, NULL, 0);
+      int reaped = 0;
+      for (int tries = 0; tries < EXIT_GRACE_POLLS && !reaped; tries++) {
+        if (waitpid(job[i].pid, NULL, WNOHANG) == job[i].pid) {
+          reaped = 1;
+        } else {
+          usleep(EXIT_POLL_USEC);
+        }
+      }
+      if (!reaped) {
+        kill(-job[i].pid, SIGKILL);
+        waitpid_retry(job[i].pid, NULL, 0);
+      }
     }
   }
   exit(0);
