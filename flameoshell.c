@@ -57,6 +57,8 @@ static void reset_child_signals(void) {
   sa.sa_flags = 0;
   sigaction(SIGINT, &sa, NULL);
   sigaction(SIGTSTP, &sa, NULL);
+  sigaction(SIGTTOU, &sa, NULL);
+  sigaction(SIGTTIN, &sa, NULL);
 }
 
 /**
