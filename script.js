@@ -1108,9 +1108,6 @@ async function builtinBg(args) {
 
     job.background = true;
 
-    job.status = "R";
-    job.stopped = false;
-
     if (typeof job.resume === "function") {
         job.resume();
     }
@@ -1144,9 +1141,6 @@ async function builtinFg(args) {
     removeJob(job);
 
     job.background = false;
-
-    job.status = "R";
-    job.stopped = false;
 
     foregroundProcess = job;
 
