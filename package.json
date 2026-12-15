@@ -13,9 +13,5 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/raynerdcunha/flameoshell.git"
-  },
-  "dependencies": {
-    "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^1.0.0"
   }
 }
