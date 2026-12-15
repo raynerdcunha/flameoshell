@@ -401,6 +401,19 @@ void strip_background_suffix(char* s) {
   s[len] = '\0';
 }
 
+//true if a '<' or '>' appears outside a quoted string
+int has_unquoted_redirect(char* str) {
+  int inquotes = 0;
+  for (int i = 0; str[i] != '\0'; i++) {
+    if (str[i] == '"') {
+      inquotes = !inquotes;
+    } else if ((str[i] == '<' || str[i] == '>') && !inquotes) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 //tasks function: top-level dispatcher, decides pipe vs single command
 void tasks(char* input) {
   char original[LINE_LENGTH+2];
@@ -408,6 +421,10 @@ void tasks(char* input) {
   strip_background_suffix(original);
   char* pipepos = find_unquoted_pipe(input);
   if (pipepos != NULL) {
+    if (has_unquoted_redirect(input)) {
+      printf("flameoshell: redirection (< or >) is not supported in a pipeline\n");
+      return;
+    }
     *pipepos = '\0';
     run_pipeline(input, pipepos + 1, original);
     return;
