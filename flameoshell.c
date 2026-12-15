@@ -493,6 +493,18 @@ void exit_prg() {
   exit(0);
 }
 
+//consume and throw away input up to and including the next newline
+static void discard_rest_of_line(void) {
+  int c;
+  do {
+    c = getchar();
+    if (c == EOF && ferror(stdin) && errno == EINTR) {
+      clearerr(stdin);
+      c = '\0';
+    }
+  } while (c != '\n' && c != EOF);
+}
+
 int main(int argc, char **argv) {
   (void)argc;   //unused -- flameoshell takes no command-line arguments
   (void)argv;
@@ -533,6 +545,11 @@ int main(int argc, char **argv) {
       }
       checker();   //report whatever just happened right away
       clearerr(stdin);
+    }
+    if (strchr(input_line, '\n') == NULL && !feof(stdin)) {
+      printf("flameoshell: input too long (max %d characters)\n", LINE_LENGTH);
+      discard_rest_of_line();
+      continue;
     }
     char* myargs[ARGV_LEN] = {0};
     strcpy(input_line2,input_line);
