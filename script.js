@@ -855,7 +855,7 @@ externalCommands.tail = function(args, stdin, process) {
 
     return Promise.resolve({
         code: 0,
-        output: lines.slice(-count).join("\n")
+        output: lines.slice(Math.max(0, lines.length - count)).join("\n")
     });
 };
 
