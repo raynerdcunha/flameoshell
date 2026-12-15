@@ -153,47 +153,30 @@ char* resolve_path(char* cmd) {
 }
 
 //checker function: reaps any background job that has finished, prints
-//a "Done" notice for each one, and compacts the table so live entries
-//stay packed from index 0 onward. Called once per prompt loop (and from
-//jobs()) so every command sees an up-to-date table.
+//a "Done" notice for each one, and frees its slot. Slots are never
+//shifted, so every job keeps the number it was given until it finishes.
+//Called once per prompt loop (and from jobs()).
 void checker() {
-  int closed_idx[JOB_LENGTH];
-  int closed_n = 0;
   for (int i=0; i<JOB_LENGTH; i++) {
     if (job[i].pid != 0) {
       int status;
       pid_t result = waitpid(job[i].pid, &status, WNOHANG);
-      if (result == 0) {
-        closed_idx[closed_n] = i;
-        closed_n++;
-      } else if (result == job[i].pid) {
-        printf("[%d] Done    %s", job[i].pid, job[i].cmdline);
+      if (result == job[i].pid) {
+        printf("[%d] Done    %s", i+1, job[i].cmdline);
         job[i].pid = 0;
+        job[i].status = '\0';
+        strcpy(job[i].cmdline, " ");
       }
     }
-  }
-  for (int i=0;i<closed_n;i++) {
-    if (i != closed_idx[i]) {
-      job[i].pid = job[closed_idx[i]].pid;
-      job[i].status = job[closed_idx[i]].status;
-      strcpy(job[i].cmdline,job[closed_idx[i]].cmdline);
-    }
-  }
-  for (int i=closed_n;i<JOB_LENGTH;i++) {
-    job[i].pid = 0;
-    job[i].status = '\0';
-    strcpy(job[i].cmdline, " ");
   }
 }
 
 //jobs function
 void jobs() {
   checker();
-  int count = 1;
   for (int i=0; i<JOB_LENGTH; i++) {
     if (job[i].pid != 0) {
-      printf("[%d] %d %c %s",count,job[i].pid,job[i].status,job[i].cmdline);
-      count++;
+      printf("[%d] %d %c %s",i+1,job[i].pid,job[i].status,job[i].cmdline);
     }
   }
 }
@@ -423,15 +406,6 @@ void bg(int index) {
     job[index].status = 'R';
     printf("Process %d is sent to background\n",job[index].pid);
     kill(-job[index].pid, SIGCONT);
-    int last = index;
-    while (last + 1 < JOB_LENGTH && job[last+1].pid != 0) {
-      last++;
-    }
-    job_list temp = job[index];
-    for (int i = index; i < last; i++) {
-      job[i] = job[i+1];
-    }
-    job[last] = temp;
   }
 }
 
@@ -454,16 +428,9 @@ void fg(int index) {
     printf("\n");
     job[index].status = 'T';
   } else {
-    int last = index;
-    while (last + 1 < JOB_LENGTH && job[last+1].pid != 0) {
-      last++;
-    }
-    for (int i = index; i < last; i++) {
-      job[i] = job[i+1];
-    }
-    job[last].pid = 0;
-    job[last].status = '\0';
-    strcpy(job[last].cmdline, " ");
+    job[index].pid = 0;
+    job[index].status = '\0';
+    strcpy(job[index].cmdline, " ");
   }
 }
 
