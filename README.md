@@ -76,6 +76,28 @@ make clean
 
 Removes the `flameoshell` binary and object files.
 
+## Make targets
+
+Run `make help` to print this list.
+
+| Target | What it does |
+|---|---|
+| `make` or `make all` | Builds the `flameoshell` binary from `flameoshell.c` (the default target) |
+| `make run` | Builds the shell if needed, then runs `./flameoshell` |
+| `make serve` | Serves the website folder with `python3 -m http.server 8000` on `http://127.0.0.1:8000`. Set `PORT` to change the port, for example `make serve PORT=9000` |
+| `make test` | Runs `tests/site.test.js` with the Node.js built-in test runner (`node --test`) |
+| `make lint` | Runs `node --check` on `script.js` and `api/fonts.js`, and `gcc -fsyntax-only` on `flameoshell.c` |
+| `make clean` | Removes the `flameoshell` binary and any `*.o` files |
+| `make help` | Prints the list of targets |
+
+### Running the tests
+
+```bash
+make test
+```
+
+The tests cover the website, not the C shell. They need Node.js, and no packages need to be installed.
+
 ## Web demo
 
 The website is static HTML, CSS, and JavaScript. Open `index.html` in a browser, or serve the folder with any static file server. The demo runs entirely in the browser against a virtual filesystem under `/home/flame`. Type `help` in the demo to list its commands.
@@ -89,7 +111,7 @@ The Google Fonts stylesheet and the Vercel analytics scripts load only on Vercel
 ```text
 flameoshell/
 ├── flameoshell.c            Native shell source (single file)
-├── Makefile                 Build rules: all, run, clean
+├── Makefile                 Build, run, serve, test, lint, and clean targets
 ├── index.html               Landing page and demo terminal
 ├── 404.html                 Not-found page
 ├── script.js                Browser demo: virtual filesystem and command simulation
