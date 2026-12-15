@@ -707,9 +707,6 @@ externalCommands.whoami = function(args, stdin, process) {
 };
 
 
-/* Split stdin into lines. A single trailing newline ends the last
-   line, so it does not create an extra empty line (same as wc). */
-
 function splitLines(text) {
     if (text.length === 0) {
         return [];

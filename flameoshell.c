@@ -154,10 +154,6 @@ char* resolve_path(char* cmd) {
   return NULL;
 }
 
-//checker function: reaps any background job that has finished, prints
-//a "Done" notice for each one, and frees its slot. Slots are never
-//shifted, so every job keeps the number it was given until it finishes.
-//Called once per prompt loop (and from jobs()).
 void checker() {
   for (int i=0; i<JOB_LENGTH; i++) {
     if (job[i].pid != 0) {
@@ -385,8 +381,6 @@ char* find_unquoted_pipe(char* str) {
   return NULL;
 }
 
-//drop the trailing newline and any trailing "&" (plus the blanks around
-//it) so the job list shows the command the user actually typed
 void strip_background_suffix(char* s) {
   size_t len = strlen(s);
   while (len > 0 && (s[len-1] == '\n' || s[len-1] == ' ' || s[len-1] == '\t')) {
@@ -401,7 +395,6 @@ void strip_background_suffix(char* s) {
   s[len] = '\0';
 }
 
-//true if a '<' or '>' appears outside a quoted string
 int has_unquoted_redirect(char* str) {
   int inquotes = 0;
   for (int i = 0; str[i] != '\0'; i++) {
@@ -493,7 +486,6 @@ void exit_prg() {
   exit(0);
 }
 
-//consume and throw away input up to and including the next newline
 static void discard_rest_of_line(void) {
   int c;
   do {
