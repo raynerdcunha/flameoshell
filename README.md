@@ -286,6 +286,8 @@ make
 ./flameoshell
 ```
 
+To check the website files, run `make test` (needs Node.js 18 or newer; no dependencies).
+
 Or fork the repository and build your own version of FlameOShell.
 
 ---
