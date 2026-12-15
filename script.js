@@ -1840,11 +1840,8 @@ async function executeBackground(commandLine) {
      * Background built-ins are not valid native job-control
      * processes. Treat them as a normal command instead.
      */
-    const commandWithoutAmpersand =
-        tokens.map(token => `"${token}"`).join(" ");
-
     const pipeIndex =
-        findUnquotedPipe(commandWithoutAmpersand);
+        findUnquotedPipe(commandLine);
 
     if (pipeIndex !== -1) {
         return {
@@ -1854,13 +1851,8 @@ async function executeBackground(commandLine) {
         };
     }
 
-    const redirectionTokens =
-        tokenizeWithQuoteAwareness(
-            commandWithoutAmpersand
-        );
-
     const redirection =
-        parseRedirection(redirectionTokens);
+        parseRedirection(tokens);
 
     if (redirection.error) {
         return {
