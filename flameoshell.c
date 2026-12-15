@@ -533,7 +533,7 @@ int main(int argc, char **argv) {
     //up) instead of looping back through the outer while, which would
     //reprint the prompt a second time
     while (fgets(input_line, sizeof(input_line), stdin) == NULL) {
-      if (errno != EINTR) {
+      if (feof(stdin) || errno != EINTR) {
         printf("\n");
         exit_prg();
       }
