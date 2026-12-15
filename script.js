@@ -707,6 +707,22 @@ externalCommands.whoami = function(args, stdin, process) {
 };
 
 
+/* Split stdin into lines. A single trailing newline ends the last
+   line, so it does not create an extra empty line (same as wc). */
+
+function splitLines(text) {
+    if (text.length === 0) {
+        return [];
+    }
+
+    const body = text.endsWith("\n")
+        ? text.slice(0, -1)
+        : text;
+
+    return body.split("\n");
+}
+
+
 /* grep */
 
 externalCommands.grep = function(args, stdin, process) {
@@ -721,7 +737,7 @@ externalCommands.grep = function(args, stdin, process) {
 
     const text = stdin || "";
 
-    const lines = text.split("\n");
+    const lines = splitLines(text);
 
     /*
      * Native grep execs the real binary, which treats the pattern
@@ -755,10 +771,7 @@ externalCommands.grep = function(args, stdin, process) {
 externalCommands.wc = function(args, stdin, process) {
     const text = stdin || "";
 
-    const lineCount =
-        text.length === 0
-            ? 0
-            : text.split("\n").length;
+    const lineCount = splitLines(text).length;
 
     const wordCount =
         text.trim().length === 0
@@ -793,7 +806,7 @@ externalCommands.wc = function(args, stdin, process) {
 externalCommands.head = function(args, stdin, process) {
     const text = stdin || "";
 
-    const lines = text.split("\n");
+    const lines = splitLines(text);
 
     let count = 10;
 
@@ -824,7 +837,7 @@ externalCommands.head = function(args, stdin, process) {
 externalCommands.tail = function(args, stdin, process) {
     const text = stdin || "";
 
-    const lines = text.split("\n");
+    const lines = splitLines(text);
 
     let count = 10;
 
