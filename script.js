@@ -209,8 +209,8 @@ function absolutePath(path) {
         return currentPath.slice();
     }
 
-    if (path === "~") {
-        return ["home", "flame"];
+    if (path === "~" || path.startsWith("~/")) {
+        return normalizePath(["home", "flame", ...path.slice(1).split("/")]);
     }
 
     let parts;
