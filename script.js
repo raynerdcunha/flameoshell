@@ -209,8 +209,8 @@ function absolutePath(path) {
         return currentPath.slice();
     }
 
-    if (path === "~") {
-        return ["home", "flame"];
+    if (path === "~" || path.startsWith("~/")) {
+        return normalizePath(["home", "flame", ...path.slice(1).split("/")]);
     }
 
     let parts;
@@ -707,6 +707,19 @@ externalCommands.whoami = function(args, stdin, process) {
 };
 
 
+function splitLines(text) {
+    if (text.length === 0) {
+        return [];
+    }
+
+    const body = text.endsWith("\n")
+        ? text.slice(0, -1)
+        : text;
+
+    return body.split("\n");
+}
+
+
 /* grep */
 
 externalCommands.grep = function(args, stdin, process) {
@@ -721,7 +734,7 @@ externalCommands.grep = function(args, stdin, process) {
 
     const text = stdin || "";
 
-    const lines = text.split("\n");
+    const lines = splitLines(text);
 
     /*
      * Native grep execs the real binary, which treats the pattern
@@ -755,10 +768,7 @@ externalCommands.grep = function(args, stdin, process) {
 externalCommands.wc = function(args, stdin, process) {
     const text = stdin || "";
 
-    const lineCount =
-        text.length === 0
-            ? 0
-            : text.split("\n").length;
+    const lineCount = splitLines(text).length;
 
     const wordCount =
         text.trim().length === 0
@@ -793,7 +803,7 @@ externalCommands.wc = function(args, stdin, process) {
 externalCommands.head = function(args, stdin, process) {
     const text = stdin || "";
 
-    const lines = text.split("\n");
+    const lines = splitLines(text);
 
     let count = 10;
 
@@ -824,7 +834,7 @@ externalCommands.head = function(args, stdin, process) {
 externalCommands.tail = function(args, stdin, process) {
     const text = stdin || "";
 
-    const lines = text.split("\n");
+    const lines = splitLines(text);
 
     let count = 10;
 
@@ -845,7 +855,7 @@ externalCommands.tail = function(args, stdin, process) {
 
     return Promise.resolve({
         code: 0,
-        output: lines.slice(-count).join("\n")
+        output: lines.slice(Math.max(0, lines.length - count)).join("\n")
     });
 };
 
@@ -878,8 +888,6 @@ externalCommands.sleep = function(args, stdin, process) {
      * A zero-second sleep should complete immediately.
      */
     if (process.remainingMs === 0) {
-        process.status = "D";
-
         return Promise.resolve({
             code: 0,
             output: ""
@@ -1100,9 +1108,6 @@ async function builtinBg(args) {
 
     job.background = true;
 
-    job.status = "R";
-    job.stopped = false;
-
     if (typeof job.resume === "function") {
         job.resume();
     }
@@ -1136,9 +1141,6 @@ async function builtinFg(args) {
     removeJob(job);
 
     job.background = false;
-
-    job.status = "R";
-    job.stopped = false;
 
     foregroundProcess = job;
 
@@ -1832,11 +1834,8 @@ async function executeBackground(commandLine) {
      * Background built-ins are not valid native job-control
      * processes. Treat them as a normal command instead.
      */
-    const commandWithoutAmpersand =
-        tokens.map(token => `"${token}"`).join(" ");
-
     const pipeIndex =
-        findUnquotedPipe(commandWithoutAmpersand);
+        findUnquotedPipe(commandLine);
 
     if (pipeIndex !== -1) {
         return {
@@ -1846,13 +1845,8 @@ async function executeBackground(commandLine) {
         };
     }
 
-    const redirectionTokens =
-        tokenizeWithQuoteAwareness(
-            commandWithoutAmpersand
-        );
-
     const redirection =
-        parseRedirection(redirectionTokens);
+        parseRedirection(tokens);
 
     if (redirection.error) {
         return {
